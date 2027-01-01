@@ -8,6 +8,7 @@ version = "0.1.0"
 description = "AI-assisted video clipping desktop application"
 requires-python = ">=3.11"
 dependencies = ["PySide6>=6.8,<7"]
+    "yt-dlp[default]>=2026.8.0",
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "pytest-qt>=4.4"]
