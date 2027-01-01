@@ -83,6 +83,7 @@ class YtDlpDownloader:
             "continuedl": True,
             "overwrites": False,
             "windowsfilenames": True,
+            "socket_timeout": 15,
         }
 
         if cancel_event.is_set():
