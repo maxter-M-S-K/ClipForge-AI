@@ -376,5 +376,5 @@ class MainWindow(QMainWindow):
             for active in self.active_downloads.values():
                 active["worker"].cancel()
             for active in list(self.active_downloads.values()):
-                active["worker"].wait(5000)
+                active["worker"].wait()
         event.accept()
