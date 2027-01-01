@@ -30,7 +30,7 @@ class YtDlpDownloader:
         cancel_event = cancel_event or Event()
 
         formats = {
-            "best": "bestvideo*+bestaudio/best",
+            "best": "bestvideo+bestaudio/best",
             "1080p": "bestvideo[height<=1080]+bestaudio/best[height<=1080]",
             "720p": "bestvideo[height<=720]+bestaudio/best[height<=720]",
         }
@@ -82,6 +82,7 @@ class YtDlpDownloader:
             "no_warnings": True,
             "continuedl": True,
             "overwrites": False,
+            "windowsfilenames": True,
         }
 
         if cancel_event.is_set():
