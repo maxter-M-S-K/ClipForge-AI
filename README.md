@@ -44,7 +44,7 @@ python -m clipforge.app
 The UI allows two simultaneous downloads. Additional downloads are queued. Cancellation is cooperative; a running network request may take a short time to stop.
 
 ## Build
-Run `build_windows.bat`. The current PyInstaller output is an application bundle, not yet a full installer. FFmpeg must be available to yt-dlp for merging separate audio/video streams; install FFmpeg and add it to PATH if needed.
+Run `build_windows.bat`. The current PyInstaller output is an application bundle, not yet a full installer. FFmpeg must be available to yt-dlp for merging separate audio/video streams; install FFmpeg and add it to PATH if needed. For YouTube JavaScript challenges, install Deno and make sure `deno --version` works in the same Windows account; the Python downloader explicitly enables the Deno runtime.
 
 ## Legal and platform note
 Only process media you are authorized to access and use. Platform availability and download permissions vary. The application does not bypass DRM, paywalls, authentication, or access controls.
