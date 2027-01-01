@@ -200,7 +200,7 @@ class MainWindow(QMainWindow):
         worker.deleteLater()
 
     def _add_download_task(self, request: dict):
-        item = QListWidgetItem(self.download_tasks_list)
+        item = QListWidgetItem()
         row = QWidget()
         row_layout = QHBoxLayout(row)
         row_layout.setContentsMargins(4, 2, 4, 2)
@@ -213,13 +213,13 @@ class MainWindow(QMainWindow):
         item.setSizeHint(row.sizeHint())
         self.download_tasks_list.addItem(item)
         self.download_tasks_list.setItemWidget(item, row)
-        self.download_task_widgets[request["id"]] = {"label": label, "bar": bar}
+        self.download_task_widgets[request["id"]] = {"label": label, "bar": bar, "name": request["name"]}
 
     def _set_download_task_state(self, project_id: str, state: str, percent: int):
         task = self.download_task_widgets.get(project_id)
         if not task:
             return
-        task["label"].setText(task["label"].text().split(":")[0] + ": " + state)
+        task["label"].setText(task["name"] + ": " + state)
         task["bar"].setRange(0, 100)
         task["bar"].setValue(percent)
 
