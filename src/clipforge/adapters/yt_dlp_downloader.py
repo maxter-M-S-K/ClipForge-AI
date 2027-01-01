@@ -73,6 +73,7 @@ class YtDlpDownloader:
 
         options = {
             "format": formats[quality],
+            "js_runtimes": {"deno": {}},
             "outtmpl": str(output_dir / "%(title).150B [%(id)s].%(ext)s"),
             "noplaylist": True,
             "merge_output_format": "mp4",
