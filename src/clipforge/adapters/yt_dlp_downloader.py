@@ -1,8 +1,27 @@
+import os
+import sys
 from threading import Event
 from pathlib import Path
 from typing import Callable
 
+import imageio_ffmpeg
 from yt_dlp import YoutubeDL
+
+
+def _configure_bundled_tools() -> str:
+    """Make packaged Deno discoverable and return the bundled FFmpeg path."""
+    if getattr(sys, "frozen", False):
+        app_dir = Path(sys.executable).resolve().parent
+    else:
+        app_dir = Path(__file__).resolve().parents[3]
+
+    deno_candidates = (app_dir / "deno.exe", app_dir / "tools" / "deno.exe")
+    for deno_path in deno_candidates:
+        if deno_path.is_file():
+            os.environ["PATH"] = str(deno_path.parent) + os.pathsep + os.environ.get("PATH", "")
+            break
+
+    return imageio_ffmpeg.get_ffmpeg_exe()
 
 
 class DownloadCancelled(Exception):
@@ -71,8 +90,10 @@ class YtDlpDownloader:
                     "postprocessor": data.get("postprocessor"),
                 })
 
+        ffmpeg_executable = _configure_bundled_tools()
         options = {
             "format": formats[quality],
+            "ffmpeg_location": ffmpeg_executable,
             "js_runtimes": {"deno": {}},
             "outtmpl": str(output_dir / "%(title).150B [%(id)s].%(ext)s"),
             "noplaylist": True,
