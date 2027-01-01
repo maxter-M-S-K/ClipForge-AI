@@ -24,6 +24,7 @@ class MainWindow(QMainWindow):
         self.pending_downloads = []
         self.active_downloads = {}
         self.worker_refs = set()
+        self.download_task_widgets = {}
         self.setWindowTitle("ClipForge AI")
         self.resize(1100, 760)
         self.setMinimumSize(850, 620)
@@ -94,11 +95,11 @@ class MainWindow(QMainWindow):
         projects_layout.addLayout(project_actions)
 
         self.download_status = QLabel("Downloads: idle (maximum 2 at a time)")
-        self.download_progress = QProgressBar()
-        self.download_progress.setRange(0, 100)
-        self.download_progress.setValue(0)
         projects_layout.addWidget(self.download_status)
-        projects_layout.addWidget(self.download_progress)
+        self.download_tasks_list = QListWidget()
+        self.download_tasks_list.setMaximumHeight(130)
+        projects_layout.addWidget(self.download_tasks_list)
+
         layout.addWidget(projects_group, 1)
 
         engines = QGroupBox("Processing engines")
@@ -198,6 +199,30 @@ class MainWindow(QMainWindow):
         self.worker_refs.discard(worker)
         worker.deleteLater()
 
+    def _add_download_task(self, request: dict):
+        item = QListWidgetItem(self.download_tasks_list)
+        row = QWidget()
+        row_layout = QHBoxLayout(row)
+        row_layout.setContentsMargins(4, 2, 4, 2)
+        label = QLabel(request["name"] + ": waiting in queue")
+        bar = QProgressBar()
+        bar.setRange(0, 100)
+        bar.setValue(0)
+        row_layout.addWidget(label, 2)
+        row_layout.addWidget(bar, 3)
+        item.setSizeHint(row.sizeHint())
+        self.download_tasks_list.addItem(item)
+        self.download_tasks_list.setItemWidget(item, row)
+        self.download_task_widgets[request["id"]] = {"label": label, "bar": bar}
+
+    def _set_download_task_state(self, project_id: str, state: str, percent: int):
+        task = self.download_task_widgets.get(project_id)
+        if not task:
+            return
+        task["label"].setText(task["label"].text().split(":")[0] + ": " + state)
+        task["bar"].setRange(0, 100)
+        task["bar"].setValue(percent)
+
     def queue_selected_download(self):
         project = self._selected_project()
         if not project:
@@ -223,6 +248,7 @@ class MainWindow(QMainWindow):
             "project": project,
         }
         self.pending_downloads.append(request)
+        self._add_download_task(request)
         self._write_project_fields(project, status="queued_for_download")
         self.refresh_projects()
         self._start_pending_downloads()
@@ -263,21 +289,24 @@ class MainWindow(QMainWindow):
         name = active["request"]["name"]
         status = data.get("status", "downloading")
         percent = data.get("percent")
+        task = self.download_task_widgets.get(project_id)
         if percent is None:
-            self.download_progress.setRange(0, 0)
             detail = "estimating progress"
+            if task:
+                task["bar"].setRange(0, 0)
         else:
-            self.download_progress.setRange(0, 100)
-            self.download_progress.setValue(max(0, min(100, int(percent))))
             detail = f"{percent:.1f}%"
+            if task:
+                task["bar"].setRange(0, 100)
+                task["bar"].setValue(max(0, min(100, int(percent))))
         if status == "processing":
             detail = "merging / finalizing"
-        self.download_status.setText(f"{name}: {status} ({detail})")
+        if task:
+            task["label"].setText(f"{name}: {status} ({detail})")
+        self.download_status.setText(f"Latest update: {name} — {status}")
 
     def _finish_worker(self, project_id: str):
         self.active_downloads.pop(project_id, None)
-        self.download_progress.setRange(0, 100)
-        self.download_progress.setValue(0)
         self._start_pending_downloads()
 
     def _on_download_completed(self, project_id: str, file_path: str):
@@ -288,6 +317,7 @@ class MainWindow(QMainWindow):
                 status="downloaded",
                 source_file=file_path,
             )
+            self._set_download_task_state(project_id, "Completed", 100)
             self.statusBar().showMessage(
                 f"Download completed: {Path(file_path).name}", 8000
             )
@@ -302,6 +332,7 @@ class MainWindow(QMainWindow):
                 status="download_failed",
                 download_error=error,
             )
+            self._set_download_task_state(project_id, "Failed", 0)
         QMessageBox.warning(
             self, "Download failed",
             f"The download did not complete.\n\n{error}\n\n"
@@ -317,6 +348,7 @@ class MainWindow(QMainWindow):
                 active["request"]["project"],
                 status="download_cancelled",
             )
+            self._set_download_task_state(project_id, "Cancelled", 0)
         self._finish_worker(project_id)
         self.refresh_projects()
 
@@ -329,6 +361,7 @@ class MainWindow(QMainWindow):
         for index, request in enumerate(self.pending_downloads):
             if request["id"] == project_id:
                 self.pending_downloads.pop(index)
+                self._set_download_task_state(project_id, "Cancelled before start", 0)
                 self._write_project_fields(request["project"], status="download_cancelled")
                 self.refresh_projects()
                 self._update_download_status()
@@ -366,7 +399,7 @@ class MainWindow(QMainWindow):
         )
 
     def closeEvent(self, event):
-        if self.active_downloads:
+        if self.worker_refs:
             answer = QMessageBox.question(
                 self,
                 "Downloads are running",
