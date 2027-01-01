@@ -103,7 +103,8 @@ class YtDlpDownloader:
             if mp4_candidate.exists():
                 return mp4_candidate
 
-            matches = list(output_dir.glob(f"*[{info.get('id', '')}]*"))
+            video_id = str(info.get("id", ""))
+            matches = [item for item in output_dir.iterdir() if video_id and video_id in item.name]
             if matches:
                 return max(matches, key=lambda item: item.stat().st_mtime)
 
