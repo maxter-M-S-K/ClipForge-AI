@@ -275,8 +275,7 @@ class MainWindow(QMainWindow):
         self.download_status.setText(f"{name}: {status} ({detail})")
 
     def _finish_worker(self, project_id: str):
-        active = self.active_downloads.pop(project_id, None)
-        if active:
+        self.active_downloads.pop(project_id, None)
         self.download_progress.setRange(0, 100)
         self.download_progress.setValue(0)
         self._start_pending_downloads()
