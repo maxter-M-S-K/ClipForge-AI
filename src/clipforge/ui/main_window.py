@@ -23,6 +23,7 @@ class MainWindow(QMainWindow):
         self.store = ProjectStore(self.settings.projects_directory)
         self.pending_downloads = []
         self.active_downloads = {}
+        self.worker_refs = set()
         self.setWindowTitle("ClipForge AI")
         self.resize(1100, 760)
         self.setMinimumSize(850, 620)
@@ -193,6 +194,10 @@ class MainWindow(QMainWindow):
         )
         temporary.replace(project_file)
 
+    def _release_worker(self, worker):
+        self.worker_refs.discard(worker)
+        worker.deleteLater()
+
     def queue_selected_download(self):
         project = self._selected_project()
         if not project:
@@ -236,6 +241,8 @@ class MainWindow(QMainWindow):
                 request["quality"],
             )
             worker.progress.connect(self._on_download_progress)
+            self.worker_refs.add(worker)
+            worker.finished.connect(lambda w=worker: self._release_worker(w))
             worker.completed.connect(self._on_download_completed)
             worker.failed.connect(self._on_download_failed)
             worker.cancelled.connect(self._on_download_cancelled)
@@ -270,8 +277,6 @@ class MainWindow(QMainWindow):
     def _finish_worker(self, project_id: str):
         active = self.active_downloads.pop(project_id, None)
         if active:
-            worker = active["worker"]
-            worker.deleteLater()
         self.download_progress.setRange(0, 100)
         self.download_progress.setValue(0)
         self._start_pending_downloads()
@@ -373,8 +378,9 @@ class MainWindow(QMainWindow):
             if answer != QMessageBox.StandardButton.Yes:
                 event.ignore()
                 return
-            for active in self.active_downloads.values():
-                active["worker"].cancel()
-            for active in list(self.active_downloads.values()):
-                active["worker"].wait()
+            self.pending_downloads.clear()
+            for worker in list(self.worker_refs):
+                worker.cancel()
+            for worker in list(self.worker_refs):
+                worker.wait()
         event.accept()
