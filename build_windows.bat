@@ -3,7 +3,7 @@ setlocal
 echo ClipForge AI - Windows build
 
 if not exist .venv (
-    py -3.11 -m venv .venv
+    py -3 -m venv .venv
     if errorlevel 1 exit /b 1
 )
 
