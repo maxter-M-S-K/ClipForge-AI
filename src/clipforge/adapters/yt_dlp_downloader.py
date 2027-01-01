@@ -15,7 +15,11 @@ def _configure_bundled_tools() -> str:
     else:
         app_dir = Path(__file__).resolve().parents[3]
 
-    deno_candidates = (app_dir / "deno.exe", app_dir / "tools" / "deno.exe")
+    deno_candidates = (
+        app_dir / "deno.exe",
+        app_dir / "_internal" / "deno.exe",
+        app_dir / "tools" / "deno.exe",
+    )
     for deno_path in deno_candidates:
         if deno_path.is_file():
             os.environ["PATH"] = str(deno_path.parent) + os.pathsep + os.environ.get("PATH", "")
