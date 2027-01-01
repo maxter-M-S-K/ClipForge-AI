@@ -2,20 +2,28 @@
 
 Desktop application for creating short-form video clips from longer videos.
 
-## Current status
-
-This repository currently contains the foundational MVP:
+## Implemented
 - PySide6 desktop interface
 - Project creation and JSON persistence
 - Supported-platform URL recognition
-- Two-worker background job queue
+- Background video downloads using yt-dlp
+- Up to two simultaneous downloads in the UI; additional requests wait in a queue
+- Download progress, cooperative cancellation, and per-project source storage
 - Initial automated tests
 
-Not yet implemented: downloading, subtitle extraction, TinyASR, Qwen/llama.cpp analysis, clip review UI, FFmpeg rendering, face tracking, installer and updater. The UI must not represent these engines as operational until their integrations are implemented and tested.
+## Not yet implemented
+- Caption discovery and subtitle extraction
+- TinyASR timestamped transcription
+- Qwen GGUF analysis through llama.cpp
+- Clip review/timeline editor
+- FFmpeg clip rendering, reframing, subtitles and face tracking
+- Installer and updater
+
+The application must not represent unimplemented engines as operational.
 
 ## Requirements
 - Windows 10/11
-- Python 3.11+
+- Python 3.11+ (newer versions may work if all dependencies provide compatible wheels)
 
 ## Setup (PowerShell)
 ```powershell
@@ -27,11 +35,16 @@ python -m pytest -v
 python -m clipforge.app
 ```
 
-## Build
-Run `build_windows.bat`. The current PyInstaller output is an application bundle, not yet a full installer.
+## Download workflow
+1. Create a project with a supported video URL.
+2. Select the project in the project list.
+3. Choose a quality preset and click **Download source**.
+4. The source file is stored in that project's `source` folder.
 
-## Project structure
-See `src/clipforge` for application code and `tests` for automated tests.
+The UI allows two simultaneous downloads. Additional downloads are queued. Cancellation is cooperative; a running network request may take a short time to stop.
+
+## Build
+Run `build_windows.bat`. The current PyInstaller output is an application bundle, not yet a full installer. FFmpeg must be available to yt-dlp for merging separate audio/video streams; install FFmpeg and add it to PATH if needed.
 
 ## Legal and platform note
-Only process media you are authorized to access and use. Platform availability, captions, and download permissions vary. The application must not bypass DRM, paywalls, or access controls.
+Only process media you are authorized to access and use. Platform availability and download permissions vary. The application does not bypass DRM, paywalls, authentication, or access controls.
